@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tarjimon: O’zbek · English · Русский</title>
+<style>
+:root{--bg:#f4f5fa;--card:#fff;--text:#1d2130;--muted:#6b7285;--field:#f4f5fa;--line:#c9cde0;--accent:#4f46e5;--accent-t:#fff;--err:#c92a2a;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11131b;--card:#1a1d29;--text:#e9ebf5;--muted:#9097ad;--field:#11131b;--line:#394058;--accent:#8b85ff;--accent-t:#0e0f1a;--err:#ff8787}}
+:root[data-theme="dark"]{--bg:#11131b;--card:#1a1d29;--text:#e9ebf5;--muted:#9097ad;--field:#11131b;--line:#394058;--accent:#8b85ff;--accent-t:#0e0f1a;--err:#ff8787}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;justify-content:center;padding:16px}
+.app{width:100%;max-width:560px;align-self:flex-start;margin-top:3vh;display:flex;flex-direction:column;gap:14px}
+.seg{display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap;font-size:.85rem;color:var(--muted)}
+.seg button{padding:8px 16px;border-radius:999px;font-weight:600}
+.seg button.on{background:var(--accent);color:var(--accent-t);border-color:var(--accent)}
+.box{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 14px}
+.box:focus-within{border-color:var(--accent)}
+.hd{display:flex;justify-content:space-between;align-items:center;font-size:.8rem;font-weight:700;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;margin-bottom:6px;min-height:26px}
+.hd button{padding:3px 10px;font-size:.75rem;border-radius:8px}
+textarea{width:100%;min-height:100px;resize:vertical;border:0;background:transparent;color:var(--text);font:inherit;font-size:1.15rem;outline:none;padding:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.out .txt{min-height:110px;font-size:1.15rem;word-break:break-word;white-space:pre-wrap}
+.txt:empty::before{content:attr(data-ph);color:var(--muted)}
+.alt{margin-top:6px;color:var(--muted);font-size:.85rem}
+button{font:inherit;border:0;border-radius:12px;background:var(--accent);color:var(--accent-t);padding:12px 28px;font-weight:700;cursor:pointer}
+button:disabled{opacity:.6;cursor:default}
+button.ghost{background:var(--field);color:var(--text);border:1px solid var(--line);font-weight:500}
+.go{align-self:center;min-width:180px;font-size:1.05rem}
+.status{text-align:center;color:var(--muted);font-size:.9rem;min-height:1.2em}
+.status.err{color:var(--err)}
+.hd .tools{display:flex;gap:6px}
+#mic{font-size:.85rem}
+#mic.rec{background:var(--err);color:#fff;border-color:var(--err);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.6}}
+.wrow{margin-top:8px;font-size:.8rem;color:var(--muted)}
+.wrow select{font:inherit;color:var(--text);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:4px 6px}
+@media (max-width:340px){.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="seg" id="seg"><span>Yozish tili:</span></div>
+  <div class="box">
+    <div class="hd"><span id="srcName"></span><span class="tools"><button class="ghost" id="fb" type="button" aria-label="Ovozli fayl">📁</button><input type="file" id="fi" accept="audio/*,.ogg,.oga,.opus,.m4a,.aac,.mp3,.wav" hidden><button class="ghost" id="mic" type="button" aria-label="Ovozli kiritish">🎤</button><button class="ghost" id="clr" type="button" aria-label="Tozalash">✕</button></span></div>
+    <textarea id="inp" aria-label="Kiritish matni"></textarea>
+    <div class="wrow">Fayl aniqligi: <select id="wm"><option value="Xenova/whisper-base">Tez (taxminan 80 MB)</option><option value="Xenova/whisper-small" selected>Aniq (taxminan 250 MB)</option></select></div>
+  </div>
+  <div class="two">
+    <div class="box out">
+      <div class="hd"><span id="n1"></span><span class="tools"><button class="ghost" id="sp1" type="button" aria-label="Tinglash">🔊</button><button class="ghost" id="cp1" type="button">Nusxa</button></span></div>
+      <div class="txt" id="o1"></div>
+      <div class="alt" id="a1"></div>
+    </div>
+    <div class="box out">
+      <div class="hd"><span id="n2"></span><span class="tools"><button class="ghost" id="sp2" type="button" aria-label="Tinglash">🔊</button><button class="ghost" id="cp2" type="button">Nusxa</button></span></div>
+      <div class="txt" id="o2"></div>
+      <div class="alt" id="a2"></div>
+    </div>
+  </div>
+  <button class="go" id="go" type="button">Таржима</button>
+  <div class="status" id="st"></div>
+</div>
+<script>
+(function(){
+const $=function(i){return document.getElementById(i)};
+const L={
+  uz:{tab:'Ўзбек',name:'Ўзбек',native:'O‘zbekcha',ph:'Masalan: Salom, qandaysiz?',en:'Uzbek (Latin script)'},
+  en:{tab:'English',name:'Ingliz',native:'English',ph:'For example: Hello, how are you?',en:'English'},
+  ru:{tab:'Русский',name:'Rus',native:'Русский',ph:'Например: Привет, как дела?',en:'Russian'}
+};
+const ORDER=['uz','en','ru'];
+let src='uz';
+const inp=$('inp'),go=$('go'),st=$('st'),seg=$('seg');
+function setStatus(t,err){st.textContent=t||'';st.className='status'+(err?' err':'')}
+function targets(){return ORDER.filter(function(k){return k!==src})}
+function show(i,text,alts){
+  $('o'+i).textContent=text;
+  const a=Array.isArray(alts)?alts.filter(function(x){return typeof x==='string'}):[];
+  $('a'+i).textContent=a.length?'Boshqa: '+a.join(', '):'';
+}
+function clearOut(){show(1,'',[]);show(2,'',[])}
+function render(){
+  const t=targets();
+  $('srcName').textContent=L[src].name;
+  inp.placeholder=L[src].ph;
+  [1,2].forEach(function(i){$('n'+i).textContent=L[t[i-1]].name;$('o'+i).setAttribute('data-ph',L[t[i-1]].native)});
+  seg.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b.dataset.l===src)});
+}
+ORDER.forEach(function(k){
+  const b=document.createElement('button');b.type='button';b.className='ghost';b.dataset.l=k;b.textContent=L[k].tab;
+  b.addEventListener('click',function(){if(src===k)return;src=k;clearOut();setStatus('');render();inp.focus()});
+  seg.appendChild(b);
+});
+[1,2].forEach(function(i){
+  const btn=$('cp'+i);
+  btn.addEventListener('click',function(){
+    const t=$('o'+i).textContent;if(!t)return;
+    try{navigator.clipboard.writeText(t).then(function(){btn.textContent='✓';setTimeout(function(){btn.textContent='Nusxa'},1200)}).catch(function(){})}catch(e){}
+  });
+});
+function dec(x){const d=document.createElement('textarea');d.innerHTML=x;return d.value}
+async function tr(text,from,to){
+  const u='https://api.mymemory.translated.net/get?q='+encodeURIComponent(text)+'&langpair='+from+'|'+to;
+  const res=await fetch(u);
+  if(!res.ok)throw new Error('http');
+  const j=await res.json();
+  const t=j&&j.responseData&&j.responseData.translatedText;
+  if(!t||String(j.responseStatus)!=='200'||/MYMEMORY WARNING/i.test(t))throw new Error('quota');
+  const main=dec(t),alts=[];
+  if(Array.isArray(j.matches)&&text.trim().split(/\s+/).length<=2){
+    j.matches.forEach(function(m){const x=m&&typeof m.translation==='string'?dec(m.translation):'';if(x&&x!==main&&alts.indexOf(x)<0&&alts.length<3)alts.push(x)});
+  }
+  return {t:main,alts:alts};
+}
+function chunks(text){
+  const parts=text.match(/[^.!?…\n]+[.!?…]*\s*/g)||[text];
+  const out=[];let cur='';
+  parts.forEach(function(p){
+    while(p.length>450){if(cur){out.push(cur);cur=''}out.push(p.slice(0,450));p=p.slice(450)}
+    if((cur+p).length>450){out.push(cur);cur=p}else cur+=p;
+  });
+  if(cur.trim())out.push(cur);
+  return out;
+}
+async function trAll(text,from,to){
+  const cs=chunks(text);const t=[];let alts=[];
+  for(const c of cs){const r=await tr(c.trim(),from,to);t.push(r.t);if(cs.length===1)alts=r.alts}
+  return {t:t.join(' '),alts:alts};
+}
+async function translate(){
+  const q=inp.value.trim();
+  if(!q){setStatus('Avval matn kiriting.',true);return}
+    go.disabled=true;clearOut();setStatus('Tarjima qilinmoqda…');
+  const t=targets();
+  try{
+    const r=await Promise.all([trAll(q,src,t[0]),trAll(q,src,t[1])]);
+    show(1,r[0].t,r[0].alts);show(2,r[1].t,r[1].alts);setStatus('');
+  }catch(e){
+    setStatus(e&&e.message==='quota'?'Kunlik bepul limit tugadi. Ertaga urinib ko‘ring.':'Tarjima uchun internet kerak. Ulanishni tekshiring.',true);
+  }finally{go.disabled=false}
+}
+go.addEventListener('click',translate);
+$('clr').addEventListener('click',function(){inp.value='';clearOut();setStatus('');inp.focus()});
+inp.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();translate()}});
+
+const RC={uz:'uz-UZ',en:'en-US',ru:'ru-RU'};
+const mic=$('mic');
+const NP=(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.SpeechRecognition)||null;
+const WR=window.SpeechRecognition||window.webkitSpeechRecognition||null;
+let rec=null,listening=false;
+function micState(on){listening=on;mic.classList.toggle('rec',on);mic.textContent=on?'⏹':'🎤'}
+function finishVoice(){
+  if(inp.value.trim())translate();
+  else setStatus('Hech narsa eshitilmadi. Qayta urinib ko‘ring.',true);
+}
+async function stopMic(){
+  try{if(NP){await NP.stop()}else if(rec){rec.stop()}}catch(e){}
+}
+async function startMic(){
+  if(listening){await stopMic();return}
+  setStatus('');
+  if(NP){
+    try{
+      const av=await NP.available();
+      if(!av||!av.available){setStatus('Bu qurilmada ovozni aniqlash mavjud emas.',true);return}
+      const p=await NP.requestPermissions();
+      if(p&&p.speechRecognition&&p.speechRecognition!=='granted'){setStatus('Mikrofonga ruxsat berilmadi.',true);return}
+      await NP.removeAllListeners();
+      await NP.addListener('partialResults',function(d){if(d&&d.matches&&d.matches[0])inp.value=d.matches[0]});
+      await NP.addListener('listeningState',function(d){if(d&&d.status==='stopped'&&listening){micState(false);finishVoice()}});
+      micState(true);setStatus('Tinglayapman… gapiring');
+      await NP.start({language:RC[src],maxResults:1,partialResults:true,popup:false});
+    }catch(e){micState(false);setStatus('Mikrofonni ishga tushirib bo‘lmadi.',true)}
+    return;
+  }
+  if(!WR){setStatus('Brauzeringiz ovozli kiritishni qo‘llamaydi. Chrome yoki Safari’dan foydalaning.',true);return}
+  rec=new WR();rec.lang=RC[src];rec.interimResults=true;rec.continuous=false;
+  rec.onresult=function(e){let t='';for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;inp.value=t};
+  rec.onerror=function(e){
+    micState(false);
+    setStatus(e.error==='not-allowed'||e.error==='service-not-allowed'?'Mikrofonga ruxsat berilmadi yoki bu oynada mikrofon yopiq. Sahifani alohida oynada oching.':'Ovozni aniqlab bo‘lmadi. Qayta urinib ko‘ring.',true);
+  };
+  rec.onend=function(){if(listening){micState(false);finishVoice()}};
+  try{micState(true);setStatus('Tinglayapman… gapiring');rec.start()}catch(e){micState(false)}
+}
+mic.addEventListener('click',startMic);
+function speak(i){
+  const text=$('o'+i).textContent;if(!text)return;
+  if(!('speechSynthesis' in window)){setStatus('Qurilmangiz ovozli o‘qishni qo‘llamaydi.',true);return}
+  const lang=RC[targets()[i-1]];
+  const ss=window.speechSynthesis;ss.cancel();
+  const all=ss.getVoices();
+  const has=all.filter(function(v){return v.lang&&v.lang.toLowerCase().indexOf(lang.slice(0,2))===0}).length;
+  if(all.length&&!has)setStatus('Qurilmada bu til uchun ovoz topilmadi. Telefon sozlamalaridan ovozni o‘rnating.',true);
+  const u=new SpeechSynthesisUtterance(text);u.lang=lang;ss.speak(u);
+}
+$('sp1').addEventListener('click',function(){speak(1)});
+$('sp2').addEventListener('click',function(){speak(2)});
+
+const WL={uz:'uzbek',en:'english',ru:'russian'};
+const fb=$('fb'),fi=$('fi'),wm=$('wm');
+const TURL='https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2';
+let tf=null;const pipes={};
+async function getPipe(id){
+  if(pipes[id])return pipes[id];
+  if(!tf)tf=await import(TURL);
+  const files={};
+  const p=await tf.pipeline('automatic-speech-recognition',id,{dtype:'q8',device:'wasm',progress_callback:function(d){
+    if(d&&d.status==='progress'&&d.file){
+      files[d.file]=d;let l=0,t=0;
+      Object.keys(files).forEach(function(k){l+=files[k].loaded||0;t+=files[k].total||0});
+      if(t)setStatus('Model yuklanmoqda… '+Math.round(l/t*100)+'% (faqat birinchi marta)');
+    }
+  }});
+  pipes[id]=p;return p;
+}
+async function decodeFile(file){
+  const buf=await file.arrayBuffer();
+  const AC=window.AudioContext||window.webkitAudioContext;
+  const ctx=new AC({sampleRate:16000});
+  try{
+    const ab=await ctx.decodeAudioData(buf);
+    const n=ab.numberOfChannels,len=ab.length,out=new Float32Array(len);
+    for(let c=0;c<n;c++){const d=ab.getChannelData(c);for(let i=0;i<len;i++)out[i]+=d[i]/n}
+    return out;
+  }finally{ctx.close()}
+}
+fb.addEventListener('click',function(){fi.click()});
+fi.addEventListener('change',async function(){
+  const f=fi.files&&fi.files[0];fi.value='';
+  if(!f)return;
+  fb.disabled=true;go.disabled=true;clearOut();
+  try{
+    setStatus('Fayl o‘qilmoqda…');
+    let audio;
+    try{audio=await decodeFile(f)}catch(e){setStatus('Bu audio formatni o‘qib bo‘lmadi. MP3, M4A, WAV yoki OGG fayl tanlang.',true);return}
+    if(audio.length/16000>600){setStatus('Fayl juda uzun (10 daqiqadan oshmasin).',true);return}
+    const pipe=await getPipe(wm.value);
+    setStatus('Ovoz matnga aylantirilmoqda… (bir necha daqiqa ketishi mumkin)');
+    const r=await pipe(audio,{language:WL[src],task:'transcribe',chunk_length_s:30,stride_length_s:5});
+    const text=(r&&r.text||'').trim();
+    if(!text){setStatus('Fayldan nutq aniqlanmadi.',true);return}
+    inp.value=text;
+    go.disabled=false;
+    await translate();
+  }catch(e){
+    delete pipes[wm.value];
+    setStatus('Ovozni matnga aylantirib bo‘lmadi. Internetni tekshiring yoki “Tez” rejimini tanlang (xotira yetmagan bo‘lishi mumkin).',true);
+  }finally{fb.disabled=false;go.disabled=false}
+});
+render();
+})();
+</script>
+</body>
+</html>
